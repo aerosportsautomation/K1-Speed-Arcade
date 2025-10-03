@@ -36,13 +36,6 @@ The API will be available at `http://localhost:8000` by default.
 
 The ESP32 devices handle card reading and communicate with the main API server.
 
-### Hardware Requirements
-- ESP32 development board
-- MFRC522 RFID reader module
-- ST7789 Display (240x320 LCD)
-- Relay Module
-- 5V Power Supply
-
 ### Hardware Wiring Configuration
 
 **ST7789 Display (240x320 LCD)**
@@ -123,7 +116,7 @@ MACHINE_ID = ""  # Set unique machine ID for each device
 Here are the machines id that can be used for the system. 
 
 
-![alt text](static/2025-10-03_08-54.png)
+![](static/2025-10-03_08-57.png)
 
 
 ## 3. Front Desk Device Setup (Raspberry Pi)
