@@ -1,0 +1,15 @@
+fastapi
+gradio
+machine
+network
+numpy
+pandas
+plotly
+pydantic
+Requests
+SQLAlchemy
+st7789
+streamlit
+urequests
+uvicorn
+websockets

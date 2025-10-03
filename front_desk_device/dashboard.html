@@ -1,0 +1,2128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K1 Speed Arcade</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            width: 800px;
+            height: 480px;
+            overflow: hidden;
+            color: white;
+            position: relative;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff3333 0%, #cc0000 100%);
+            height: 65px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 30px;
+            box-shadow: 0 4px 20px rgba(255, 51, 51, 0.3);
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff3333, #ffffff, #ff3333);
+            animation: glow-sweep 3s linear infinite;
+        }
+
+        @keyframes glow-sweep {
+            0% { background: linear-gradient(90deg, #ff3333, #ffffff, #ff3333); }
+            50% { background: linear-gradient(90deg, #ffffff, #ff3333, #ffffff); }
+            100% { background: linear-gradient(90deg, #ff3333, #ffffff, #ff3333); }
+        }
+
+        .header-logo {
+            height: 40px;
+            cursor: pointer;
+            animation: logo-pulse 2s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        .header-logo img {
+            height: 100%;
+            width: auto;
+            object-fit: contain;
+            filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.5));
+        }
+
+        @keyframes logo-pulse {
+            0%, 100% { 
+                transform: scale(1);
+                filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.5));
+            }
+            50% { 
+                transform: scale(1.05);
+                filter: drop-shadow(0 4px 20px rgba(255, 51, 51, 0.6));
+            }
+        }
+
+        .status-indicator {
+            position: absolute;
+            right: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #00ff00;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.6);
+            animation: pulse-green 2s infinite;
+        }
+
+        .status-indicator.disconnected {
+            background: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.6);
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-green {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            position: relative;
+            height: 415px; /* 480 - 65 (header) */
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Enhanced Waiting Screen with animated background */
+        .waiting-screen {
+            flex-direction: column;
+            text-align: center;
+            animation: fade-in 0.8s ease-out;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Animated background particles */
+        .waiting-screen::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(255, 51, 51, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 70%, rgba(255, 51, 51, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 60% 20%, rgba(255, 51, 51, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 30% 80%, rgba(255, 51, 51, 0.12) 0%, transparent 50%);
+            animation: particle-float 8s ease-in-out infinite;
+            z-index: 1;
+        }
+
+        /* Circuit pattern overlay */
+        .waiting-screen::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(90deg, transparent 49%, rgba(255, 51, 51, 0.1) 50%, transparent 51%),
+                linear-gradient(0deg, transparent 49%, rgba(255, 51, 51, 0.1) 50%, transparent 51%);
+            background-size: 30px 30px;
+            animation: circuit-pulse 4s ease-in-out infinite;
+            z-index: 2;
+        }
+
+        @keyframes particle-float {
+            0%, 100% { 
+                transform: translateY(0px) rotate(0deg);
+                opacity: 0.6;
+            }
+            25% { 
+                transform: translateY(-10px) rotate(90deg);
+                opacity: 0.8;
+            }
+            50% { 
+                transform: translateY(-5px) rotate(180deg);
+                opacity: 1;
+            }
+            75% { 
+                transform: translateY(-15px) rotate(270deg);
+                opacity: 0.7;
+            }
+        }
+
+        @keyframes circuit-pulse {
+            0%, 100% { 
+                opacity: 0.3;
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 0.6;
+                transform: scale(1.02);
+            }
+        }
+
+        .waiting-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        /* Processing Screen */
+        .processing-screen {
+            flex-direction: column;
+            text-align: center;
+            animation: fade-in 0.5s ease-out;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .processing-content {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .processing-logo {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .processing-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 0 20px rgba(255, 51, 51, 0.8));
+            animation: processing-logo-glow 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes processing-logo-glow {
+            from { 
+                filter: drop-shadow(0 0 20px rgba(255, 51, 51, 0.8));
+                transform: scale(1);
+            }
+            to { 
+                filter: drop-shadow(0 0 30px rgba(255, 51, 51, 1));
+                transform: scale(1.05);
+            }
+        }
+
+        .processing-spinner {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 140px;
+            height: 140px;
+            border: 4px solid rgba(255, 51, 51, 0.2);
+            border-top: 4px solid #ff3333;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .processing-text {
+            font-size: 22px;
+            color: #ffffff;
+            margin-bottom: 15px;
+            font-weight: 600;
+            animation: text-pulse 1.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes text-pulse {
+            from { 
+                opacity: 0.8;
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            }
+            to { 
+                opacity: 1;
+                text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 30px rgba(255, 51, 51, 0.5);
+            }
+        }
+
+        .processing-dots {
+            font-size: 28px;
+            color: #ff3333;
+            font-weight: bold;
+            animation: dots-animation 1.5s ease-in-out infinite;
+        }
+
+        @keyframes dots-animation {
+            0%, 20% { content: ''; }
+            25%, 45% { content: '.'; }
+            50%, 70% { content: '..'; }
+            75%, 95% { content: '...'; }
+            100% { content: ''; }
+        }
+
+        .processing-dots::after {
+            content: '';
+            animation: dots-animation 1.5s ease-in-out infinite;
+        }
+
+        .rfid-icon {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 25px;
+            color: #ff3333;
+            filter: drop-shadow(0 0 25px rgba(255, 51, 51, 0.5));
+            animation: float-glow 3s ease-in-out infinite;
+            position: relative;
+        }
+
+        /* RFID wave animation */
+        .rfid-icon::before,
+        .rfid-icon::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid rgba(255, 51, 51, 0.3);
+            border-radius: 50%;
+            animation: rfid-wave 2s ease-out infinite;
+        }
+
+        .rfid-icon::before {
+            width: 120px;
+            height: 120px;
+            animation-delay: 0s;
+        }
+
+        .rfid-icon::after {
+            width: 150px;
+            height: 150px;
+            animation-delay: 0.5s;
+        }
+
+        @keyframes rfid-wave {
+            0% {
+                transform: translate(-50%, -50%) scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes float-glow {
+            0%, 100% { 
+                transform: translateY(0px);
+                filter: drop-shadow(0 0 25px rgba(255, 51, 51, 0.5));
+            }
+            50% { 
+                transform: translateY(-12px);
+                filter: drop-shadow(0 0 35px rgba(255, 51, 51, 0.8));
+            }
+        }
+
+        .waiting-text {
+            font-size: 22px;
+            color: #ffffff;
+            margin-bottom: 15px;
+            font-weight: 600;
+            animation: text-glow 2s ease-in-out infinite alternate;
+            position: relative;
+        }
+
+        /* Scanning line effect */
+        .waiting-text::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -10px;
+            right: -10px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #ff3333, transparent);
+            animation: scan-text 3s linear infinite;
+        }
+
+        @keyframes scan-text {
+            0% { transform: translateY(-10px); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(35px); opacity: 0; }
+        }
+
+        @keyframes text-glow {
+            from { 
+                text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            }
+            to { 
+                text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 30px rgba(255, 51, 51, 0.3);
+            }
+        }
+
+        .demo-info {
+            font-size: 13px;
+            color: #999;
+            font-style: italic;
+            animation: fade-pulse 2s ease-in-out infinite alternate;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        .demo-info small {
+            font-size: 11px;
+            color: #666;
+            display: block;
+            margin-top: 5px;
+        }
+
+        @keyframes fade-pulse {
+            from { opacity: 0.6; }
+            to { opacity: 1; }
+        }
+
+        /* Card Info Screen - Optimized for 800x480 */
+        .card-info {
+            width: 100%;
+            max-width: 750px;
+            animation: slide-up 0.5s ease-out;
+        }
+
+        .card-layout {
+            display: grid;
+            grid-template-columns: 1fr 270px;
+            gap: 18px;
+            height: 100%;
+            max-height: 350px;
+        }
+
+        .card-main {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-activity {
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes slide-up {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #333333 0%, #1a1a1a 100%);
+            border: 2px solid #ff3333;
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 18px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, #ff3333, transparent);
+            animation: scan-line 2.5s linear infinite;
+        }
+
+        @keyframes scan-line {
+            0% { left: -100%; opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { left: 100%; opacity: 0; }
+        }
+
+        .card-name {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .card-uuid {
+            font-size: 12px;
+            color: #999;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 12px;
+            opacity: 0.8;
+        }
+
+        .credits-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .credits-amount {
+            font-size: 36px;
+            font-weight: 900;
+            color: #ff3333;
+            text-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+        }
+
+        .credits-label {
+            font-size: 14px;
+            color: #ccc;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+        }
+
+        .card-status {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card-status.active {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: #000;
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.3);
+        }
+
+        .card-status.blocked {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.3);
+        }
+
+        /* Activity Section */
+        .activity-section {
+            background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+            border: 1px solid #444;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 11px;
+            height: fit-content;
+        }
+
+        .activity-section h4 {
+            color: #ff3333;
+            margin-bottom: 12px;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .activity-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .activity-table td {
+            padding: 6px 0;
+            vertical-align: top;
+            border-bottom: 1px solid #333;
+        }
+
+        .activity-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .activity-label {
+            color: #ff3333;
+            font-weight: 600;
+            width: 75px;
+            font-size: 10px;
+        }
+
+        .activity-value {
+            color: #ccc;
+            font-size: 10px;
+            line-height: 1.3;
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: auto;
+        }
+
+        .btn {
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 51, 51, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(0, 255, 0, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffaa00, #ff8800);
+            color: white;
+            box-shadow: 0 4px 15px rgba(255, 170, 0, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #666, #444);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 102, 102, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Enhanced Back Button */
+        .back-btn {
+            position: fixed;
+            top: 75px;
+            left: 15px;
+            width: 50px;
+            height: 35px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px rgba(255, 51, 51, 0.4);
+            font-size: 18px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            transition: all 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .back-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 51, 51, 0.6);
+        }
+
+        .back-btn:active {
+            transform: translateY(0px);
+        }
+
+        /* Modal styles - OPTIMIZED FOR 800x480 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 5px;
+        }
+
+        /* Full screen credits modal - no background overlay */
+        .modal#addCreditsModal {
+            background: transparent;
+            padding: 0;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+            border: 2px solid #ff3333;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+            position: relative;
+            overflow: visible;
+        }
+
+        /* PIN Modal - PERFECTLY SIZED FOR 800x480 */
+        .modal-content.pin-modal {
+            width: 380px;
+            max-width: 380px;
+            height: 400px;
+            max-height: 400px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Credits Modal - Full Screen for 800x480 */
+        .modal-content.credits-modal {
+            width: 100vw;
+            height: 100vh;
+            max-width: 100vw;
+            max-height: 100vh;
+            padding: 20px;
+            border: none;
+            border-radius: 0;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        }
+
+        .modal h3 {
+            margin-bottom: 12px;
+            color: #ff3333;
+            font-size: 16px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .cashier-info {
+            font-size: 14px;
+            color: #00ff00;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        /* Credits Modal Horizontal Layout - Full Screen */
+        .credits-modal-content {
+            display: flex;
+            gap: 30px;
+            align-items: flex-start;
+            justify-content: space-between;
+            width: 100%;
+            height: 380px;
+        }
+
+        .credits-left-panel {
+            flex: 0 0 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+        }
+
+        .credits-right-panel {
+            flex: 0 0 360px;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .credits-right-panel h4 {
+            color: #ff3333;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .credit-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 0;
+            margin-bottom: 15px;
+        }
+
+        /* Action buttons in right panel */
+        .credit-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: auto;
+        }
+
+        .credit-actions .btn {
+            flex: 0 0 auto;
+            min-width: 100px;
+            min-height: 40px;
+            font-size: 13px;
+        }
+
+        .credit-btn {
+            padding: 12px;
+            border: 2px solid #ff3333;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #ff3333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 45px;
+        }
+
+        .credit-btn:hover,
+        .credit-btn.selected {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+        }
+
+        /* Custom Credit Section - NO BACKGROUND */
+        .custom-credit-section {
+            margin: 0;
+            padding: 12px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .custom-credit-label {
+            color: #ff3333;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .custom-credit-display {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        #customCreditDisplay {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #ff3333;
+            background: rgba(255, 51, 51, 0.1);
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+            min-height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .custom-credit-display .custom-btn {
+            min-width: 60px;
+            font-size: 11px;
+            min-height: 35px;
+            padding: 8px;
+        }
+
+        /* Custom Credit Keypad - Optimized for 800x480 */
+        .custom-credit-keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            max-width: 220px;
+            margin: 0 auto;
+        }
+
+        .custom-digit-btn {
+            padding: 10px;
+            border: 2px solid #ff3333;
+            background: transparent;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 700;
+            color: #ff3333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .custom-digit-btn:hover {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.5);
+        }
+
+        .custom-digit-btn:active {
+            transform: scale(0.95);
+        }
+
+        .custom-clear-btn {
+            background: linear-gradient(135deg, #666, #444);
+            color: white;
+            border-color: #666;
+            font-size: 11px;
+        }
+
+        .custom-clear-btn:hover {
+            background: linear-gradient(135deg, #888, #666);
+            border-color: #888;
+            transform: scale(1.05);
+        }
+
+        /* PIN Entry Modal Styles - OPTIMIZED FOR 800x480 */
+        .pin-display {
+            margin: 15px 0;
+            text-align: center;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .pin-dots {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .pin-dot {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ff3333;
+            border-radius: 50%;
+            background: transparent;
+            transition: all 0.3s ease;
+        }
+
+        .pin-dot.filled {
+            background: #ff3333;
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.5);
+        }
+
+        .pin-message {
+            font-size: 13px;
+            color: #ff3333;
+            min-height: 18px;
+            font-weight: 600;
+        }
+
+        /* PIN Pad - OPTIMIZED FOR 800x480 */
+        .pin-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 15px 0;
+            max-width: 240px;
+            margin-left: auto;
+            margin-right: auto;
+            flex-shrink: 0;
+        }
+
+        .pin-btn {
+            padding: 12px;
+            border: 3px solid #ff3333;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #ff3333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pin-btn:hover {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+        }
+
+        .pin-btn:active {
+            transform: scale(0.95);
+        }
+
+        .pin-clear {
+            background: linear-gradient(135deg, #666, #444);
+            color: white;
+            border-color: #666;
+            font-size: 11px;
+        }
+
+        .pin-clear:hover {
+            background: linear-gradient(135deg, #888, #666);
+            border-color: #888;
+        }
+
+        .pin-enter {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: #000;
+            border-color: #00ff00;
+            font-size: 14px;
+        }
+
+        .pin-enter:hover {
+            background: linear-gradient(135deg, #00cc00, #00aa00);
+            border-color: #00cc00;
+        }
+
+        /* MODAL ACTIONS */
+        .modal-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .modal-actions .btn {
+            flex: 0 0 auto;
+            min-width: 100px;
+            min-height: 40px;
+            font-size: 13px;
+        }
+
+        /* Register Screen */
+        .register-screen {
+            flex-direction: column;
+            text-align: center;
+            animation: fade-in 0.5s ease-out;
+        }
+
+        .register-title {
+            font-size: 24px;
+            color: #ff3333;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+
+        .register-info {
+            background: linear-gradient(135deg, #333333 0%, #1a1a1a 100%);
+            border: 2px solid #ff3333;
+            border-radius: 18px;
+            padding: 25px;
+            max-width: 450px;
+            margin: 0 auto 25px;
+        }
+
+        .register-uuid {
+            font-size: 14px;
+            color: #999;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 18px;
+        }
+
+        .register-message {
+            font-size: 16px;
+            color: #ccc;
+            margin-bottom: 18px;
+        }
+
+        .register-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        /* Popup Messages */
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            animation: fade-in-overlay 0.3s ease-out;
+        }
+
+        .popup-overlay.active {
+            display: flex;
+        }
+
+        @keyframes fade-in-overlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .popup-message {
+            background: linear-gradient(135deg, #2d2d2d 0%, #1a1a1a 100%);
+            border: 3px solid;
+            border-radius: 20px;
+            padding: 35px;
+            text-align: center;
+            max-width: 450px;
+            min-width: 320px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+            animation: popup-bounce 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes popup-bounce {
+            0% {
+                opacity: 0;
+                transform: scale(0.3) translateY(-50px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .popup-message::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: popup-shine 1.5s ease-in-out infinite;
+        }
+
+        @keyframes popup-shine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .popup-message.success {
+            border-color: #00ff00;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+
+        .popup-message.error {
+            border-color: #ff3333;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 30px rgba(255, 51, 51, 0.3);
+        }
+
+        .popup-icon {
+            width: 70px;
+            height: 70px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 35px;
+            font-weight: bold;
+            animation: popup-icon-spin 0.8s ease-out;
+        }
+
+        @keyframes popup-icon-spin {
+            0% {
+                transform: rotate(-180deg) scale(0);
+                opacity: 0;
+            }
+            100% {
+                transform: rotate(0deg) scale(1);
+                opacity: 1;
+            }
+        }
+
+        .popup-message.success .popup-icon {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: #000;
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.5);
+        }
+
+        .popup-message.error .popup-icon {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: white;
+            box-shadow: 0 0 25px rgba(255, 51, 51, 0.5);
+        }
+
+        .popup-text {
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .popup-timer {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            margin: 0 auto;
+            position: relative;
+            animation: popup-timer-pulse 3s ease-in-out;
+        }
+
+        @keyframes popup-timer-pulse {
+            0%, 100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% { 
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        .popup-timer::before {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border: 4px solid transparent;
+            border-top-color: #ff3333;
+            border-radius: 50%;
+            animation: popup-countdown 3s linear;
+        }
+
+        @keyframes popup-countdown {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Touch optimizations */
+        .btn, .credit-btn, .back-btn, .custom-btn, .custom-digit-btn, .pin-btn {
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        @keyframes fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* Ensure consistent modal centering for 800x480 */
+        @media (max-width: 800px) and (max-height: 480px) {
+            .modal {
+                padding: 2px;
+            }
+            
+            .modal-content.pin-modal {
+                width: 360px;
+                height: 380px;
+            }
+            
+            .modal-content.credits-modal {
+                width: 100vw;
+                height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="header-logo" onclick="logoClick()">
+                <img src="logo.png" alt="Logo" />
+            </div>
+            <div class="status-indicator" id="statusIndicator"></div>
+        </header>
+
+        <main class="main-content">
+            <!-- Waiting for Card Screen -->
+            <div class="screen active" id="waitingScreen">
+                <div class="waiting-screen">
+                    <div class="waiting-content">
+                        <svg class="rfid-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M2 10s3-3 10-3 10 3 10 3"/>
+                            <path d="M2 14s3-3 10-3 10 3 10 3"/>
+                            <path d="M2 18s3-3 10-3 10 3 10 3"/>
+                        </svg>
+                        <div class="waiting-text">TAP YOUR CARD TO BEGIN</div>
+                        <div class="demo-info" id="demoInfo" style="display: none;">Demo Mode Active - Press Enter to simulate card tap<br><small>Demo PINs: Rajan=1234, Manager=0000, Staff1=1111, Staff2=2222, Admin=5555<br>Custom Credits: 1-9999</small></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Processing Screen -->
+            <div class="screen" id="processingScreen">
+                <div class="processing-screen">
+                    <div class="processing-content">
+                        <div class="processing-logo">
+                            <img src="logo.png" alt="Logo" />
+                            <div class="processing-spinner"></div>
+                        </div>
+                        <div class="processing-text">PROCESSING CARD</div>
+                        <div class="processing-dots"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Information Screen -->
+            <div class="screen" id="cardInfoScreen">
+                <button class="back-btn" onclick="showWaitingScreen()">←</button>
+                
+                <div class="card-info">
+                    <div class="card-layout">
+                        <!-- Left Column: Card Info and Actions -->
+                        <div class="card-main">
+                            <div class="card-header">
+                                <div class="card-name" id="cardName">Loading...</div>
+                                <div class="card-uuid" id="cardUuid"></div>
+                                <div class="credits-display">
+                                    <span class="credits-amount" id="creditsAmount">0</span>
+                                    <span class="credits-label">CREDITS</span>
+                                </div>
+                                <span class="card-status active" id="cardStatus">ACTIVE</span>
+                            </div>
+
+                            <div class="actions-grid">
+                                <button class="btn btn-success" onclick="showPinModal()">
+                                    ADD CREDITS
+                                </button>
+                                <button class="btn btn-primary" onclick="refreshCardInfo()">
+                                    REFRESH
+                                </button>
+                                <button class="btn btn-warning" id="blockUnblockBtn" onclick="toggleCardStatus()">
+                                    BLOCK CARD
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Last Activity Table -->
+                        <div class="card-activity">
+                            <div class="activity-section" id="lastActivity" style="display: none;">
+                                <h4>Last Activity</h4>
+                                <table class="activity-table">
+                                    <tbody>
+                                        <tr id="lastGameRow" style="display: none;">
+                                            <td class="activity-label">Last Game:</td>
+                                            <td class="activity-value" id="lastGameInfo"></td>
+                                        </tr>
+                                        <tr id="lastCreditRow" style="display: none;">
+                                            <td class="activity-label">Credit Load:</td>
+                                            <td class="activity-value" id="lastCreditLoadInfo"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="messageContainer"></div>
+            </div>
+
+            <!-- Register New Card Screen -->
+            <div class="screen" id="registerScreen">
+                <button class="back-btn" onclick="showWaitingScreen()">←</button>
+                
+                <div class="register-screen">
+                    <div class="register-title">NEW CARD DETECTED</div>
+                    
+                    <div class="register-info">
+                        <div class="register-uuid" id="newCardUuid"></div>
+                        <div class="register-message">This card is not registered in the system.</div>
+                    </div>
+                    
+                    <div class="register-actions">
+                        <button class="btn btn-success" onclick="registerCard()" style="width: 180px;">
+                            REGISTER CARD
+                        </button>
+                        <button class="btn btn-secondary" onclick="showWaitingScreen()" style="width: 130px;">
+                            CANCEL
+                        </button>
+                    </div>
+                </div>
+
+                <div id="registerMessageContainer"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Popup Message Overlay -->
+    <div class="popup-overlay" id="popupOverlay">
+        <div class="popup-message" id="popupMessage">
+            <div class="popup-icon" id="popupIcon">✓</div>
+            <div class="popup-text" id="popupText">Message text</div>
+            <div class="popup-timer"></div>
+        </div>
+    </div>
+
+    <!-- PIN Entry Modal -->
+    <div class="modal" id="pinModal">
+        <div class="modal-content pin-modal">
+            <h3>ENTER YOUR PIN</h3>
+            
+            <div class="pin-display">
+                <div class="pin-dots">
+                    <span class="pin-dot" id="dot1"></span>
+                    <span class="pin-dot" id="dot2"></span>
+                    <span class="pin-dot" id="dot3"></span>
+                    <span class="pin-dot" id="dot4"></span>
+                </div>
+                <div class="pin-message" id="pinMessage"></div>
+            </div>
+            
+            <div class="pin-pad">
+                <button class="pin-btn" onclick="addPinDigit('1')">1</button>
+                <button class="pin-btn" onclick="addPinDigit('2')">2</button>
+                <button class="pin-btn" onclick="addPinDigit('3')">3</button>
+                <button class="pin-btn" onclick="addPinDigit('4')">4</button>
+                <button class="pin-btn" onclick="addPinDigit('5')">5</button>
+                <button class="pin-btn" onclick="addPinDigit('6')">6</button>
+                <button class="pin-btn" onclick="addPinDigit('7')">7</button>
+                <button class="pin-btn" onclick="addPinDigit('8')">8</button>
+                <button class="pin-btn" onclick="addPinDigit('9')">9</button>
+                <button class="pin-btn pin-clear" onclick="clearPin()">CLR</button>
+                <button class="pin-btn" onclick="addPinDigit('0')">0</button>
+                <button class="pin-btn pin-enter" onclick="verifyPin()">✓</button>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="hidePinModal()">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Credits Modal -->
+    <div class="modal" id="addCreditsModal">
+        <div class="modal-content credits-modal">
+            <!-- Back button for full screen credits modal -->
+            <button class="back-btn" onclick="hideAddCreditsModal()" style="position: absolute; top: 15px; left: 15px; z-index: 1001;">←</button>
+            
+            <h3>SELECT CREDIT AMOUNT</h3>
+            
+            <div class="cashier-info" id="authenticatedCashierInfo">Authenticated as: <span id="authCashierName">Unknown</span></div>
+            
+            <div class="credits-modal-content">
+                <!-- Left Panel: Custom Credit Keypad -->
+                <div class="credits-left-panel">
+                    <div class="custom-credit-section">
+                        <div class="custom-credit-label">Enter Custom Amount:</div>
+                        <div class="custom-credit-display">
+                            <div id="customCreditDisplay">0</div>
+                            <button class="credit-btn custom-btn" onclick="selectCustomAmount()">USE</button>
+                        </div>
+                        
+                        <!-- Custom Credit Keypad -->
+                        <div class="custom-credit-keypad">
+                            <button class="custom-digit-btn" onclick="addCustomDigit('1')">1</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('2')">2</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('3')">3</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('4')">4</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('5')">5</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('6')">6</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('7')">7</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('8')">8</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('9')">9</button>
+                            <button class="custom-digit-btn custom-clear-btn" onclick="clearCustomAmount()">CLR</button>
+                            <button class="custom-digit-btn" onclick="addCustomDigit('0')">0</button>
+                            <button class="custom-digit-btn custom-clear-btn" onclick="backspaceCustomAmount()">←</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Preset Credit Buttons -->
+                <div class="credits-right-panel">
+                    <h4>Quick Select:</h4>
+                    <div class="credit-buttons">
+                        <button class="credit-btn" onclick="selectCreditAmount(60)">60 CREDITS</button>
+                        <button class="credit-btn" onclick="selectCreditAmount(120)">120 CREDITS</button>
+                        <button class="credit-btn" onclick="selectCreditAmount(200)">200 CREDITS</button>
+                        <button class="credit-btn" onclick="selectCreditAmount(300)">300 CREDITS</button>
+                    </div>
+                    
+                    <div class="credit-actions">
+                        <button class="btn btn-secondary" onclick="hideAddCreditsModal()">CANCEL</button>
+                        <button class="btn btn-success" onclick="addCredits()">ADD CREDITS</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let currentCard = null;
+        let selectedCreditAmount = 0;
+        let enteredPin = '';
+        let authenticatedCashier = null;
+        let cashiers = [];
+        let customCreditAmount = '';
+
+        // Initialize WebSocket connection
+        function initWebSocket() {
+            ws = new WebSocket('ws://localhost:8765');
+            
+            ws.onopen = function(event) {
+                console.log('Connected to dashboard server');
+                updateConnectionStatus(true);
+            };
+            
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleServerMessage(data);
+            };
+            
+            ws.onclose = function(event) {
+                console.log('Disconnected from dashboard server');
+                updateConnectionStatus(false);
+                setTimeout(initWebSocket, 3000);
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateConnectionStatus(false);
+            };
+        }
+
+        function updateConnectionStatus(connected) {
+            const indicator = document.getElementById('statusIndicator');
+            if (connected) {
+                indicator.classList.remove('disconnected');
+            } else {
+                indicator.classList.add('disconnected');
+            }
+        }
+
+        function handleServerMessage(data) {
+            switch(data.type) {
+                case 'status':
+                    if (!data.rfid_available) {
+                        document.getElementById('demoInfo').style.display = 'block';
+                    }
+                    if (data.cashiers) {
+                        cashiers = data.cashiers;
+                        console.log('Loaded cashiers:', cashiers);
+                    }
+                    break;
+                    
+                case 'card_detected':
+                    currentCard = { uuid: data.uuid };
+                    // Show processing screen first
+                    showProcessingScreen();
+                    // Then request card info after a shorter delay (reduced from 1000ms to 500ms)
+                    setTimeout(() => {
+                        requestCardInfo(data.uuid);
+                    }, 500);
+                    break;
+                    
+                case 'card_info':
+                    if (data.found) {
+                        showCardInfo(data);
+                    } else {
+                        showRegisterScreen(data.uuid);
+                    }
+                    break;
+                    
+                case 'cashier_auth':
+                    if (data.authenticated) {
+                        authenticatedCashier = {
+                            id: data.cashier_id,
+                            name: data.cashier_name,
+                            pin: enteredPin
+                        };
+                        showPopupMessage('success', data.message);
+                        hidePinModal();
+                        // Reduced delay from 1500ms to 800ms
+                        setTimeout(() => {
+                            showCreditAmountModal();
+                        }, 800);
+                    } else {
+                        document.getElementById('pinMessage').textContent = data.message;
+                        document.getElementById('pinMessage').style.color = '#ff3333';
+                        
+                        // Shake animation for wrong PIN
+                        const pinDots = document.querySelector('.pin-dots');
+                        pinDots.style.animation = 'shake 0.5s ease-in-out';
+                        
+                        // Reduced delay from 1000ms to 600ms
+                        setTimeout(() => {
+                            clearPin();
+                            pinDots.style.animation = '';
+                        }, 600);
+                    }
+                    break;
+                    
+                case 'credits_added':
+                    showPopupMessage('success', data.message);
+                    hideAddCreditsModal();
+                    // Reduced delay from 3000ms to 2000ms
+                    setTimeout(() => {
+                        showWaitingScreen();
+                    }, 2000);
+                    break;
+                    
+                case 'card_created':
+                    showPopupMessage('success', 'Card registered successfully!');
+                    // Reduced delay from 3000ms to 2000ms
+                    setTimeout(() => {
+                        showWaitingScreen();
+                    }, 2000);
+                    break;
+                    
+                case 'card_blocked':
+                    showPopupMessage('success', 'Card blocked successfully!');
+                    // Reduced delay from 3000ms to 2000ms
+                    setTimeout(() => {
+                        showWaitingScreen();
+                    }, 2000);
+                    break;
+                    
+                case 'card_unblocked':
+                    showPopupMessage('success', 'Card unblocked successfully!');
+                    // Reduced delay from 3000ms to 2000ms
+                    setTimeout(() => {
+                        showWaitingScreen();
+                    }, 2000);
+                    break;
+                    
+                case 'error':
+                    showPopupMessage('error', data.message || 'An error occurred');
+                    break;
+            }
+        }
+
+        function populateCashierGrid() {
+            const grid = document.getElementById('cashierGrid');
+            grid.innerHTML = '';
+            
+            cashiers.forEach(cashier => {
+                const button = document.createElement('button');
+                button.className = 'cashier-btn';
+                button.textContent = cashier.name;
+                button.onclick = () => selectCashier(cashier);
+                grid.appendChild(button);
+            });
+        }
+
+        function selectCashier(cashier) {
+            selectedCashier = cashier;
+            
+            // Visual feedback
+            const buttons = document.querySelectorAll('.cashier-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function requestCardInfo(uuid) {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'get_card',
+                    uuid: uuid
+                }));
+            }
+        }
+
+        function showProcessingScreen() {
+            showScreen('processingScreen');
+        }
+
+        function showCardInfo(cardData) {
+            currentCard = cardData;
+            
+            document.getElementById('cardName').textContent = cardData.name;
+            document.getElementById('cardUuid').textContent = `ID: ${cardData.uuid}`;
+            document.getElementById('creditsAmount').textContent = cardData.credits;
+            
+            const statusElement = document.getElementById('cardStatus');
+            const blockBtn = document.getElementById('blockUnblockBtn');
+            
+            if (cardData.is_active) {
+                statusElement.textContent = 'ACTIVE';
+                statusElement.className = 'card-status active';
+                blockBtn.textContent = 'BLOCK CARD';
+                blockBtn.className = 'btn btn-warning';
+            } else {
+                statusElement.textContent = 'BLOCKED';
+                statusElement.className = 'card-status blocked';
+                blockBtn.textContent = 'UNBLOCK CARD';
+                blockBtn.className = 'btn btn-success';
+            }
+
+            // Show last activity
+            const lastActivityEl = document.getElementById('lastActivity');
+            const lastGameRow = document.getElementById('lastGameRow');
+            const lastCreditRow = document.getElementById('lastCreditRow');
+            
+            let hasActivity = false;
+
+            if (cardData.last_game) {
+                const gameDate = new Date(cardData.last_game.timestamp).toLocaleString();
+                document.getElementById('lastGameInfo').textContent = 
+                    `${cardData.last_game.machine_id} (${cardData.last_game.credits_used} credits) - ${gameDate}`;
+                lastGameRow.style.display = 'table-row';
+                hasActivity = true;
+            } else {
+                lastGameRow.style.display = 'none';
+            }
+
+            if (cardData.last_credit_load) {
+                const loadDate = new Date(cardData.last_credit_load.timestamp).toLocaleString();
+                document.getElementById('lastCreditLoadInfo').textContent = 
+                    `${cardData.last_credit_load.credits_added} credits by ${cardData.last_credit_load.cashier_name} - ${loadDate}`;
+                lastCreditRow.style.display = 'table-row';
+                hasActivity = true;
+            } else {
+                lastCreditRow.style.display = 'none';
+            }
+
+            lastActivityEl.style.display = hasActivity ? 'block' : 'none';
+            
+            showScreen('cardInfoScreen');
+        }
+
+        function showRegisterScreen(uuid) {
+            document.getElementById('newCardUuid').textContent = `Card ID: ${uuid}`;
+            showScreen('registerScreen');
+        }
+
+        function showScreen(screenId) {
+            const screens = document.querySelectorAll('.screen');
+            screens.forEach(screen => screen.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function showWaitingScreen() {
+            showScreen('waitingScreen');
+            currentCard = null;
+            selectedCashier = null;
+            authenticatedCashier = null;
+            clearMessages();
+        }
+
+        function showCashierSelectionModal() {
+            document.getElementById('cashierSelectionModal').classList.add('active');
+            selectedCashier = null;
+            
+            // Clear selection
+            const buttons = document.querySelectorAll('.cashier-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+        }
+
+        function hideCashierSelectionModal() {
+            document.getElementById('cashierSelectionModal').classList.remove('active');
+        }
+
+        function proceedWithSelectedCashier() {
+            if (!selectedCashier) {
+                showPopupMessage('error', 'Please select a cashier');
+                return;
+            }
+            
+            hideCashierSelectionModal();
+            showPinModal();
+        }
+
+        function showPinModal() {
+            document.getElementById('pinModal').classList.add('active');
+            clearPin();
+        }
+
+        function hidePinModal() {
+            document.getElementById('pinModal').classList.remove('active');
+            clearPin();
+        }
+
+        function addPinDigit(digit) {
+            if (enteredPin.length < 4) {
+                enteredPin += digit;
+                updatePinDisplay();
+                
+                // Auto-verify when 4 digits are entered (reduced delay from 300ms to 200ms)
+                if (enteredPin.length === 4) {
+                    setTimeout(verifyPin, 200);
+                }
+            }
+        }
+
+        function clearPin() {
+            enteredPin = '';
+            updatePinDisplay();
+            document.getElementById('pinMessage').textContent = '';
+        }
+
+        function updatePinDisplay() {
+            for (let i = 1; i <= 4; i++) {
+                const dot = document.getElementById(`dot${i}`);
+                if (i <= enteredPin.length) {
+                    dot.classList.add('filled');
+                } else {
+                    dot.classList.remove('filled');
+                }
+            }
+        }
+
+        function verifyPin() {
+            if (enteredPin.length !== 4) {
+                document.getElementById('pinMessage').textContent = 'Please enter 4 digits';
+                document.getElementById('pinMessage').style.color = '#ff3333';
+                return;
+            }
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'authenticate_cashier',
+                    pin: enteredPin
+                }));
+            }
+        }
+
+        function showCreditAmountModal() {
+            document.getElementById('addCreditsModal').classList.add('active');
+            document.getElementById('authCashierName').textContent = 
+                authenticatedCashier ? authenticatedCashier.name : 'Unknown';
+            selectedCreditAmount = 0;
+            
+            // Clear all selections
+            const buttons = document.querySelectorAll('.credit-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            
+            // Reset custom credit display
+            clearCustomAmount();
+        }
+
+        function hideAddCreditsModal() {
+            document.getElementById('addCreditsModal').classList.remove('active');
+            selectedCreditAmount = 0;
+            clearCustomAmount();
+        }
+
+        function selectCreditAmount(amount) {
+            selectedCreditAmount = amount;
+            
+            // Clear custom amount when preset is selected
+            clearCustomAmount();
+            
+            // Visual feedback
+            const buttons = document.querySelectorAll('.credit-btn:not(.custom-btn)');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+            
+            // Clear custom button selection
+            document.querySelector('.custom-btn').classList.remove('selected');
+        }
+
+        // Custom credit keypad functions
+        function addCustomDigit(digit) {
+            if (customCreditAmount.length < 4) { // Max 4 digits (9999)
+                customCreditAmount += digit;
+                updateCustomDisplay();
+                
+                // Clear preset selections when using custom keypad
+                const presetButtons = document.querySelectorAll('.credit-btn:not(.custom-btn)');
+                presetButtons.forEach(btn => btn.classList.remove('selected'));
+                selectedCreditAmount = 0;
+            }
+        }
+
+        function clearCustomAmount() {
+            customCreditAmount = '';
+            updateCustomDisplay();
+            document.querySelector('.custom-btn').classList.remove('selected');
+        }
+
+        function backspaceCustomAmount() {
+            if (customCreditAmount.length > 0) {
+                customCreditAmount = customCreditAmount.slice(0, -1);
+                updateCustomDisplay();
+            }
+        }
+
+        function updateCustomDisplay() {
+            const display = document.getElementById('customCreditDisplay');
+            display.textContent = customCreditAmount || '0';
+        }
+
+        function selectCustomAmount() {
+            const customAmount = parseInt(customCreditAmount) || 0;
+            
+            if (customAmount <= 0) {
+                showPopupMessage('error', 'Please enter a valid amount using the keypad');
+                return;
+            }
+            
+            if (customAmount > 9999) {
+                showPopupMessage('error', 'Maximum amount is 9999 credits');
+                return;
+            }
+            
+            selectedCreditAmount = customAmount;
+            
+            // Clear preset button selections
+            const presetButtons = document.querySelectorAll('.credit-btn:not(.custom-btn)');
+            presetButtons.forEach(btn => btn.classList.remove('selected'));
+            
+            // Highlight custom button
+            document.querySelector('.custom-btn').classList.add('selected');
+            
+            showPopupMessage('success', `Custom amount selected: ${customAmount} credits`);
+        }
+
+        function addCredits() {
+            if (selectedCreditAmount <= 0) {
+                showPopupMessage('error', 'Please select a credit amount or enter a custom amount');
+                return;
+            }
+
+            if (!authenticatedCashier) {
+                showPopupMessage('error', 'Cashier authentication required');
+                return;
+            }
+            
+            if (ws && ws.readyState === WebSocket.OPEN && currentCard) {
+                ws.send(JSON.stringify({
+                    type: 'add_credits',
+                    uuid: currentCard.uuid,
+                    amount: selectedCreditAmount,
+                    cashier_pin: authenticatedCashier.pin
+                }));
+            }
+        }
+
+        function showPopupMessage(type, message) {
+            const overlay = document.getElementById('popupOverlay');
+            const popup = document.getElementById('popupMessage');
+            const icon = document.getElementById('popupIcon');
+            const text = document.getElementById('popupText');
+            
+            // Set message content
+            text.textContent = message;
+            
+            // Set type and icon
+            popup.className = `popup-message ${type}`;
+            if (type === 'success') {
+                icon.textContent = '✓';
+            } else if (type === 'error') {
+                icon.textContent = '✕';
+            }
+            
+            // Show popup
+            overlay.classList.add('active');
+            
+            // Auto-hide after 2 seconds (reduced from 3 seconds)
+            setTimeout(() => {
+                overlay.classList.remove('active');
+            }, 2000);
+        }
+
+        function refreshCardInfo() {
+            if (currentCard) {
+                showProcessingScreen();
+                // Reduced delay from 1000ms to 500ms
+                setTimeout(() => {
+                    requestCardInfo(currentCard.uuid);
+                }, 500);
+            }
+        }
+
+        function toggleCardStatus() {
+            if (!currentCard) return;
+            
+            const action = currentCard.is_active ? 'block_card' : 'unblock_card';
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: action,
+                    uuid: currentCard.uuid
+                }));
+            }
+        }
+
+        function registerCard() {
+            const uuid = document.getElementById('newCardUuid').textContent.replace('Card ID: ', '');
+            
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'create_card',
+                    uuid: uuid,
+                    name: uuid, // Use UUID as name since no keyboard
+                    credits: 0
+                }));
+            }
+        }
+
+        function logoClick() {
+            console.log('K1 Speed Arcade System v2.1 - Local Cashier Authentication');
+            showPopupMessage('success', 'Local Cashier System Active');
+        }
+
+        function showMessage(type, message, containerId = 'messageContainer') {
+            // Legacy function - now uses popup
+            showPopupMessage(type, message);
+        }
+
+        function clearMessages() {
+            // No longer needed as we use popups
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initWebSocket();
+        });
+
+        // Handle modal clicks
+        document.getElementById('pinModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hidePinModal();
+            }
+        });
+
+        // Credits modal is full screen - no background click to close
+
+        // Handle popup clicks to close
+        document.getElementById('popupOverlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.remove('active');
+            }
+        });
+
+        // Demo mode - simulate card tap for testing
+        document.addEventListener('keydown', function(e) {
+            // PIN entry keyboard support when PIN modal is open
+            if (document.getElementById('pinModal').classList.contains('active')) {
+                if (e.key >= '0' && e.key <= '9') {
+                    addPinDigit(e.key);
+                } else if (e.key === 'Enter') {
+                    verifyPin();
+                } else if (e.key === 'Backspace' || e.key === 'Escape') {
+                    clearPin();
+                }
+                return;
+            }
+            
+            // Custom credit keypad support when credits modal is open
+            if (document.getElementById('addCreditsModal').classList.contains('active')) {
+                if (e.key >= '0' && e.key <= '9') {
+                    addCustomDigit(e.key);
+                } else if (e.key === 'Backspace') {
+                    backspaceCustomAmount();
+                } else if (e.key === 'Delete' || e.key === 'Escape') {
+                    clearCustomAmount();
+                } else if (e.key === 'Enter') {
+                    selectCustomAmount();
+                }
+                return;
+            }
+            
+            if (e.key === 'Enter' && document.getElementById('waitingScreen').classList.contains('active')) {
+                // Simulate a card tap for demo purposes
+                const demoUuid = 'DEMO-' + Math.random().toString(36).substr(2, 9);
+                currentCard = { uuid: demoUuid };
+                
+                // Show processing screen first
+                showProcessingScreen();
+                
+                // Reduced delay from 2000ms to 1000ms for demo
+                setTimeout(() => {
+                    // Simulate card info response
+                    showCardInfo({
+                        uuid: demoUuid,
+                        name: 'Demo User',
+                        credits: Math.floor(Math.random() * 100) + 10,
+                        is_active: true,
+                        last_game: {
+                            machine_id: 'MACHINE-01',
+                            timestamp: new Date().toISOString(),
+                            credits_used: 5
+                        },
+                        last_credit_load: {
+                            cashier_name: 'Rajan',
+                            timestamp: new Date(Date.now() - 3600000).toISOString(), // 1 hour ago
+                            credits_added: 100
+                        }
+                    });
+                }, 1000);
+            }
+        });
+    </script>
+</body>
+</html>
